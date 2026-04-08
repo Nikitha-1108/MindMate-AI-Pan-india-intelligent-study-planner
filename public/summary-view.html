@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Summary View</title>
+
+<link rel="stylesheet" href="timetable.css">
+<link rel="stylesheet" href="transitions.css">
+
+<style>
+
+body{
+margin:0;
+padding:20px;
+font-family:'Segoe UI',Arial,sans-serif;
+background:linear-gradient(135deg,#f5f7fa 0%,#c3cfe2 100%);
+min-height:100vh;
+}
+
+.container{
+max-width:800px;
+margin:20px auto;
+background:white;
+padding:30px;
+border-radius:20px;
+box-shadow:0 15px 35px rgba(0,0,0,0.1);
+}
+
+.chat-button-header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:20px;
+padding-bottom:15px;
+border-bottom:2px solid #f0f2f5;
+}
+
+.chat-button{
+background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+color:white;
+border:none;
+padding:10px 20px;
+border-radius:8px;
+cursor:pointer;
+font-size:14px;
+font-weight:600;
+transition:all 0.3s ease;
+box-shadow:0 4px 6px rgba(102,126,234,0.2);
+text-decoration:none;
+display:inline-flex;
+align-items:center;
+gap:8px;
+}
+
+.chat-button:hover{
+transform:translateY(-2px);
+box-shadow:0 6px 12px rgba(102,126,234,0.3);
+}
+
+.pomodoro-button{
+background:linear-gradient(135deg,#f39c12 0%,#e67e22 100%);
+color:white;
+border:none;
+padding:10px 20px;
+border-radius:8px;
+cursor:pointer;
+font-size:14px;
+font-weight:600;
+transition:all 0.3s ease;
+box-shadow:0 4px 6px rgba(243,156,18,0.2);
+text-decoration:none;
+display:inline-flex;
+align-items:center;
+gap:8px;
+}
+
+.pomodoro-button:hover{
+transform:translateY(-2px);
+box-shadow:0 6px 12px rgba(243,156,18,0.3);
+}
+
+h2{
+color:#2c3e50;
+text-align:center;
+margin-bottom:30px;
+font-size:1.8em;
+}
+
+.summary-point{
+background:#f8f9fa;
+padding:20px;
+margin:15px 0;
+border-radius:12px;
+box-shadow:0 2px 5px rgba(0,0,0,0.05);
+font-size:1.1em;
+line-height:1.6;
+border-left:4px solid #3498db;
+animation:fadeInUp .5s ease forwards;
+}
+
+.loading-message{
+text-align:center;
+padding:30px;
+font-size:1.2em;
+color:#3498db;
+background:#f8f9fa;
+border-radius:12px;
+margin:20px 0;
+}
+
+.error-message{
+text-align:center;
+padding:20px;
+color:#e74c3c;
+background:#fdf0ed;
+border-radius:12px;
+margin:20px 0;
+}
+
+.back-btn{
+display:block;
+width:200px;
+margin:30px auto 0;
+padding:12px 24px;
+background:#2c3e50;
+color:white;
+border:none;
+border-radius:8px;
+font-size:16px;
+cursor:pointer;
+}
+
+.back-btn:hover{
+background:#1a252f;
+}
+
+#summary-container{
+margin-top:20px;
+min-height:200px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="page-transition" id="pageTransition">
+<div class="loading-text">Loading...</div>
+<div class="loading-spinner"></div>
+</div>
+
+<div class="page-content">
+
+<div class="container">
+
+<div class="chat-button-header">
+<h2 id="summaryTitle">Summary</h2>
+<div style="display:flex;gap:10px;">
+<a href="/pomodoro.html" class="pomodoro-button">⏰ Timer</a>
+<a href="/chatbot.html" class="chat-button">💬 Chat with AI</a>
+</div>
+</div>
+
+<div id="summary-container"></div>
+
+<button onclick="navigateBack()" class="back-btn">
+Back to Topic
+</button>
+
+</div>
+
+</div>
+
+
+<script>
+
+document.addEventListener("DOMContentLoaded",()=>{
+
+generateSummary()
+
+setTimeout(()=>{
+document.querySelector(".page-content").classList.add("visible")
+},100)
+
+})
+
+
+async function generateSummary(){
+
+const topic = localStorage.getItem("currentTopic");
+const subject = localStorage.getItem("currentSubject");
+const chapterText = localStorage.getItem("currentChapterText");
+const state = localStorage.getItem("state");
+const curriculum = localStorage.getItem("curriculum");
+const grade = localStorage.getItem("grade");
+const numSummary = parseInt(localStorage.getItem("numSummary")) || 5;
+
+const container = document.getElementById("summary-container");
+
+document.getElementById("summaryTitle").textContent = `${subject} - ${topic}`;
+
+// Validate all required data
+if (!subject || !topic || !chapterText || !state || !curriculum || !grade) {
+    container.innerHTML = `
+        <div class="error-message">
+            <p>Cannot generate summary points — required subject, topic, and content are undefined. Please select a topic first.</p>
+        </div>`;
+    return;
+}
+
+container.innerHTML = `<div class="loading-message">Generating AI summary...</div>`;
+
+try {
+
+    const response = await fetch("/api/generate-summary", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            subject: subject,
+            topic: topic,
+            content: chapterText,
+            numPoints: numSummary,
+            state: state,
+            curriculum: curriculum,
+            grade: grade
+        })
+    });
+
+    if (!response.ok) {
+        throw new Error(`Server error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    
+    if (!data.summary) {
+        throw new Error("No summary received from server");
+    }
+
+    container.innerHTML = "";
+
+    const lines = data.summary.split("\n");
+
+    lines.forEach(line => {
+        if (line.trim().length > 0) {
+            const div = document.createElement("div");
+            div.className = "summary-point";
+            // Clean up the line (remove numbering)
+            const cleanLine = line.replace(/^\d+[\.\)]\s*/, '').trim();
+            div.textContent = cleanLine;
+            container.appendChild(div);
+        }
+    });
+
+} catch(error) {
+    console.error("❌ Summary error:", error);
+    container.innerHTML = `
+        <div class="error-message">
+            <p>Failed to generate summary: ${error.message}</p>
+            <button onclick="window.location.reload()">Try Again</button>
+        </div>`;
+}
+
+}
+
+
+function navigateBack(){
+
+const transition=document.getElementById("pageTransition")
+
+transition.classList.add("active")
+
+setTimeout(()=>{
+window.location.href="topic-view.html"
+},400)
+
+}
+
+</script>
+
+</body>
+</html>

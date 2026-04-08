@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug Storage</title>
+</head>
+<body>
+    <h2>LocalStorage Debug</h2>
+    <pre id="storage"></pre>
+    <h2>Fetch Test</h2>
+    <button onclick="testFetch()">Test /get-subjects</button>
+    <pre id="result"></pre>
+
+    <script>
+        // Display current localStorage
+        document.getElementById('storage').textContent = JSON.stringify(localStorage, null, 2);
+
+        async function testFetch() {
+            try {
+                const state = localStorage.getItem('state');
+                const curriculum = localStorage.getItem('curriculum');
+                const grade = localStorage.getItem('grade');
+                
+                const url = `http://localhost:8080/get-subjects?state=${encodeURIComponent(state)}&curriculum=${encodeURIComponent(curriculum)}&grade=${encodeURIComponent(grade)}`;
+                console.log('Fetching from:', url);
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+            } catch (err) {
+                document.getElementById('result').textContent = 'Error: ' + err.message;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pomodoro Study Timer - MindMate</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 0;
+            margin: 0;
+        }
+
+        /* =========== SHARED NAVIGATION BAR =========== */
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 15px 30px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 999;
+        }
+
+        .navbar-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .navbar-brand {
+            color: white;
+            font-size: 18px;
+            font-weight: 700;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .navbar-brand:hover {
+            opacity: 0.9;
+        }
+
+        .navbar-menu {
+            display: flex;
+            list-style: none;
+            gap: 5px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin: 0;
+            padding: 0;
+        }
+
+        .navbar-item {
+            margin: 0;
+            padding: 0;
+        }
+
+        .navbar-link {
+            color: white;
+            text-decoration: none;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .navbar-link:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .navbar-link.active {
+            background: rgba(255, 255, 255, 0.3);
+            font-weight: 600;
+        }
+
+        .navbar-divider {
+            width: 1px;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.3);
+            margin: 0 5px;
+        }
+
+        .navbar-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: white;
+            font-size: 13px;
+        }
+
+        .navbar-logout {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .navbar-logout:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .navbar-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .main-wrapper {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .pomodoro-container {
+            width: 100%;
+            max-width: 500px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header {
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+
+        .session-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            border-left: 4px solid #667eea;
+        }
+
+        .session-label {
+            color: #667eea;
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+
+        .session-count {
+            color: #2c3e50;
+            font-size: 14px;
+        }
+
+        .timer-display {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 50px 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+        }
+
+        .timer-text {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 15px;
+            font-weight: 500;
+            letter-spacing: 1px;
+        }
+
+        .timer-value {
+            font-size: 80px;
+            font-weight: 700;
+            line-height: 1;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 5px;
+        }
+
+        .timer-subtext {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-top: 10px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-width: 120px;
+        }
+
+        .btn-start:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-pause {
+            background: #f39c12;
+            color: white;
+            min-width: 120px;
+        }
+
+        .btn-pause:hover {
+            background: #e67e22;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(243, 156, 18, 0.3);
+        }
+
+        .btn-reset {
+            background: #e74c3c;
+            color: white;
+            min-width: 120px;
+        }
+
+        .btn-reset:hover {
+            background: #c0392b;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(231, 76, 60, 0.3);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .stats {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-around;
+            gap: 15px;
+        }
+
+        .stat-item {
+            flex: 1;
+        }
+
+        .stat-label {
+            color: #7f8c8d;
+            font-size: 12px;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            color: #667eea;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .back-button {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .back-button:hover {
+            background: #667eea;
+            color: white;
+            transform: translateX(-5px);
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #27ae60;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            opacity: 0;
+            transform: translateX(400px);
+            transition: all 0.3s ease;
+            z-index: 1000;
+            max-width: 300px;
+        }
+
+        .notification.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            background: #27ae60;
+        }
+
+        .notification.info {
+            background: #3498db;
+        }
+
+        @media (max-width: 600px) {
+            .navbar-container {
+                flex-direction: column;
+                gap: 15px;
+                align-items: flex-start;
+                position: relative;
+            }
+
+            .navbar-menu {
+                width: 100%;
+                flex-direction: column;
+                gap: 5px;
+                display: none;
+            }
+
+            .navbar-menu.show {
+                display: flex;
+            }
+
+            .navbar-toggle {
+                display: block;
+                position: absolute;
+                right: 15px;
+                top: 15px;
+            }
+
+            .navbar-link {
+                width: 100%;
+                padding: 12px 15px;
+            }
+
+            .navbar-divider {
+                display: none;
+            }
+
+            .navbar-right {
+                width: 100%;
+                flex-direction: column;
+                gap: 10px;
+                align-items: flex-start;
+            }
+
+            .navbar-logout {
+                width: 100%;
+                text-align: center;
+            }
+
+            .main-wrapper {
+                padding: 15px;
+            }
+
+            .pomodoro-container {
+                padding: 25px;
+            }
+
+            .timer-value {
+                font-size: 60px;
+                letter-spacing: 3px;
+            }
+
+            .timer-display {
+                padding: 35px 25px;
+            }
+
+            .controls {
+                gap: 8px;
+            }
+
+            button {
+                padding: 10px 18px;
+                font-size: 13px;
+                min-width: 90px;
+            }
+
+            .stat-row {
+                gap: 10px;
+            }
+
+            .stat-value {
+                font-size: 20px;
+            }
+
+            .back-button {
+                top: 10px;
+                left: 10px;
+                padding: 6px 12px;
+                font-size: 12px;
+            }
+        }
+
+        .sound-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #ecf0f1;
+        }
+
+        .sound-toggle input[type="checkbox"] {
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+        }
+
+        .sound-toggle label {
+            cursor: pointer;
+            color: #7f8c8d;
+            font-size: 13px;
+            margin: 0;
+        }
+
+        .main-wrapper {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        /* Settings Button */
+        .settings-button {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(102, 126, 234, 0.2);
+            z-index: 100;
+        }
+
+        .settings-button:hover {
+            transform: rotate(20deg) scale(1.1);
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            font-size: 22px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .setting-group {
+            margin-bottom: 25px;
+        }
+
+        .setting-group label {
+            display: block;
+            color: #2c3e50;
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .value-display {
+            color: #667eea;
+            font-weight: 700;
+            font-size: 14px;
+            min-width: 35px;
+        }
+
+        .slider-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .slider-wrapper input[type="range"] {
+            flex: 1;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            -webkit-appearance: none;
+            outline: none;
+        }
+
+        .slider-wrapper input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #667eea;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .slider-wrapper input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            background: #667eea;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-save {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-save:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-cancel {
+            background: #e0e0e0;
+            color: #2c3e50;
+        }
+
+        .btn-cancel:hover {
+            background: #d0d0d0;
+        }
+
+        .confirm-message {
+            color: #2c3e50;
+            font-size: 16px;
+            text-align: center;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="navbar-container">
+            <a href="/dashboard" class="navbar-brand">🎓 MindMate</a>
+            
+            <button class="navbar-toggle">☰</button>
+            
+            <ul class="navbar-menu">
+                <li class="navbar-item"><a href="/dashboard" class="navbar-link">🏠 Dashboard</a></li>
+                <li class="navbar-divider"></li>
+                <li class="navbar-item"><a href="/pomodoro.html" class="navbar-link">⏰ Timer</a></li>
+                <li class="navbar-divider"></li>
+                <li class="navbar-item"><a href="/timetable.html" class="navbar-link">📅 Timetable</a></li>
+                <li class="navbar-divider"></li>
+                <li class="navbar-item"><a href="/mcq-generator.html" class="navbar-link">📝 MCQ</a></li>
+            </ul>
+
+            <div class="navbar-right">
+                <span id="navbar-username">User</span>
+                <button class="navbar-logout" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-wrapper">
+        <button class="settings-button" onclick="openSettings()" title="Timer Settings">⚙️</button>
+        
+        <div class="pomodoro-container">
+            <div class="header">
+                <h1>⏰ Pomodoro Timer</h1>
+                <p>Study smarter with focused intervals</p>
+            </div>
+
+        <div class="session-info">
+            <div class="session-label" id="sessionType">Study Session</div>
+            <div class="session-count">Session <span id="sessionNumber">1</span> of 4</div>
+        </div>
+
+        <div class="timer-display">
+            <div class="timer-text" id="timerLabel">Study Time</div>
+            <div class="timer-value" id="timerValue">25:00</div>
+            <div class="timer-subtext" id="timerStatus">Ready to start</div>
+        </div>
+
+        <div class="controls">
+            <button class="btn-start" id="startBtn" onclick="startTimer()">Start</button>
+            <button class="btn-pause" id="pauseBtn" onclick="pauseTimer()" disabled>Pause</button>
+            <button class="btn-reset" id="resetBtn" onclick="resetTimer()">Reset</button>
+        </div>
+
+        <div class="stats">
+            <div class="stat-row">
+                <div class="stat-item">
+                    <div class="stat-label">Sessions Today</div>
+                    <div class="stat-value" id="sessionsToday">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Focus Time</div>
+                    <div class="stat-value" id="focusTime">0m</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Breaks Taken</div>
+                    <div class="stat-value" id="breaksTaken">0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sound-toggle">
+            <input type="checkbox" id="soundToggle" checked>
+            <label for="soundToggle">Audio notifications</label>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">⚙️ Timer Settings</div>
+            
+            <div class="setting-group">
+                <label>Study Duration:<span class="value-display" id="studyDisplay">25</span> min</label>
+                <div class="slider-wrapper">
+                    <input type="range" id="studySlider" min="5" max="60" value="25" step="1" oninput="updateStudyDisplay()">
+                </div>
+            </div>
+
+            <div class="setting-group">
+                <label>Break Duration: <span class="value-display" id="breakDisplay">5</span> min</label>
+                <div class="slider-wrapper">
+                    <input type="range" id="breakSlider" min="1" max="20" value="5" step="1" oninput="updateBreakDisplay()">
+                </div>
+            </div>
+
+            <div class="setting-group">
+                <label style="display: flex; align-items: center; gap: 8px; margin-bottom: 0;">
+                    <input type="checkbox" id="confirmBreak" checked>
+                    <span>Ask before starting break</span>
+                </label>
+            </div>
+
+            <div class="modal-buttons">
+                <button class="btn-save" onclick="saveSettings()">Save Settings</button>
+                <button class="btn-cancel" onclick="closeSettings()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Break Confirmation Modal -->
+    <div id="confirmModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">🎉 Great Job!</div>
+            <div class="confirm-message">
+                Study session completed! Ready for a <span id="breakDurationText">5</span>-minute break?
+            </div>
+            <div class="modal-buttons">
+                <button class="btn-save" onclick="startBreak()">Take a Break</button>
+                <button class="btn-cancel" onclick="skipBreak()">Skip Break</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/pomodoro.js"></script>
+    <script src="navbar.js"></script>
+</body>
+</html>

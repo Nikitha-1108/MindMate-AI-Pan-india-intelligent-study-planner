@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCQ Generator</title>
+    <link rel="stylesheet" href="mcq-generator.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* =========== SHARED NAVIGATION BAR =========== */
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 15px 30px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 999;
+        }
+
+        .navbar-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .navbar-brand {
+            color: white;
+            font-size: 18px;
+            font-weight: 700;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .navbar-brand:hover {
+            opacity: 0.9;
+        }
+
+        .navbar-menu {
+            display: flex;
+            list-style: none;
+            gap: 5px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin: 0;
+            padding: 0;
+        }
+
+        .navbar-item {
+            margin: 0;
+            padding: 0;
+        }
+
+        .navbar-link {
+            color: white;
+            text-decoration: none;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .navbar-link:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .navbar-link.active {
+            background: rgba(255, 255, 255, 0.3);
+            font-weight: 600;
+        }
+
+        .navbar-divider {
+            width: 1px;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.3);
+            margin: 0 5px;
+        }
+
+        .navbar-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: white;
+            font-size: 13px;
+        }
+
+        .navbar-logout {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .navbar-logout:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .navbar-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .navbar-container {
+                flex-direction: column;
+                gap: 15px;
+                align-items: flex-start;
+                position: relative;
+            }
+
+            .navbar-menu {
+                width: 100%;
+                flex-direction: column;
+                gap: 5px;
+                display: none;
+            }
+
+            .navbar-menu.show {
+                display: flex;
+            }
+
+            .navbar-toggle {
+                display: block;
+                position: absolute;
+                right: 15px;
+                top: 15px;
+            }
+
+            .navbar-link {
+                width: 100%;
+                padding: 12px 15px;
+            }
+
+            .navbar-divider {
+                display: none;
+            }
+
+            .navbar-right {
+                width: 100%;
+                flex-direction: column;
+                gap: 10px;
+                align-items: flex-start;
+            }
+
+            .navbar-logout {
+                width: 100%;
+                text-align: center;
+            }
+
+            .main-content {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="navbar-container">
+            <a href="/dashboard" class="navbar-brand">🎓 MindMate</a>
+            
+            <button class="navbar-toggle">☰</button>
+            
+            <ul class="navbar-menu">
+                <li class="navbar-item"><a href="/dashboard" class="navbar-link">🏠 Dashboard</a></li>
+                <li class="navbar-divider"></li>
+                <li class="navbar-item"><a href="/pomodoro.html" class="navbar-link">⏰ Timer</a></li>
+                <li class="navbar-divider"></li>
+                <li class="navbar-item"><a href="/timetable.html" class="navbar-link">📅 Timetable</a></li>
+                <li class="navbar-divider"></li>
+                <li class="navbar-item"><a href="/mcq-generator.html" class="navbar-link">📝 MCQ</a></li>
+            </ul>
+
+            <div class="navbar-right">
+                <span id="navbar-username">User</span>
+                <button class="navbar-logout" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-content">
+        <div class="generator-container">
+        <h2>Generate Study Materials</h2>
+        <div class="current-selection">
+            <p>Subject: <span id="selectedSubject"></span></p>
+            <p>Topic: <span id="selectedTopic"></span></p>
+        </div>
+        <div class="generator-controls">
+            <div class="control-group">
+                <label for="num-questions">Number of MCQs:</label>
+                <input type="number" id="num-questions" min="1" max="20" value="5">
+                <button onclick="generateMCQs()">Generate MCQs</button>
+            </div>
+            <div class="control-group">
+                <label for="num-summary">Number of Summary Points:</label>
+                <input type="number" id="num-summary" min="1" max="10" value="5">
+                <button onclick="generateSummary()">Generate Summary</button>
+            </div>
+        </div>
+        <div id="mcq-container" class="result-container"></div>
+        <button onclick="window.location.href='timetable.html'" class="back-btn">Back to Timetable</button>
+    </div>
+    </div>
+
+    <script>
+    window.onload = function() {
+        // Initialize global variables from localStorage
+        currentSubject = localStorage.getItem('currentSubject');
+        currentTopic = localStorage.getItem('currentTopic');
+        currentChapterText = localStorage.getItem('currentChapterText');
+        currentState = localStorage.getItem('currentState');
+        currentCurriculum = localStorage.getItem('currentCurriculum');
+        currentGrade = localStorage.getItem('currentGrade');
+        
+        // Display current subject and topic
+        document.getElementById('selectedSubject').textContent = currentSubject || 'Not selected';
+        document.getElementById('selectedTopic').textContent = currentTopic || 'Not selected';
+    }
+</script>
+    <script src="script.js"></script>
+    <script src="navbar.js"></script>
+</body>
+</html>

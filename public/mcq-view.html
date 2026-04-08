@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCQ View</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .chat-button-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f2f5;
+        }
+
+        .chat-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(102, 126, 234, 0.2);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .chat-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .pomodoro-button {
+            background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(243, 156, 18, 0.2);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .pomodoro-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(243, 156, 18, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="page-content">
+        <div class="container">
+            <div class="chat-button-header">
+                <div>
+                    <button class="back-button" onclick="goBack()">
+                        <span class="back-arrow">←</span> Back to Topic
+                    </button>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <a href="/pomodoro.html" class="pomodoro-button">⏰ Timer</a>
+                    <a href="/chatbot.html" class="chat-button">💬 Chat with AI</a>
+                </div>
+            </div>
+            <div class="content-container">
+                <div class="content-header">
+                    <h2 id="topic-title">Multiple Choice Questions</h2>
+                </div>
+                <div id="mcq-container" class="content-body">
+                    <div class="questions-container" id="questions-container">
+                        <div class="loading-message">
+                            <div class="loading-spinner"></div>
+                            <p>Initializing MCQ generation...</p>
+                            <p class="loading-info">Please wait while we prepare your questions...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="script.js"></script>
+    <!-- Rest of your script remains the same -->
+    <script>
+
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+
+        const requiredData = {
+            subject: localStorage.getItem('currentSubject'),
+            topic: localStorage.getItem('currentTopic'),
+            chapterText: localStorage.getItem('currentChapterText'),
+            state: localStorage.getItem('state'),
+            curriculum: localStorage.getItem('curriculum'),
+            grade: localStorage.getItem('grade'),
+            numQuestions: parseInt(localStorage.getItem('numQuestions')) || 5
+        };
+
+        console.log("🔍 MCQ Initialization:", requiredData);
+
+        if (!requiredData.subject || !requiredData.topic || !requiredData.chapterText) {
+            throw new Error("Missing required data. Please select a topic first.");
+        }
+
+        document.getElementById('topic-title').textContent =
+            `${requiredData.subject} - ${requiredData.topic}`;
+
+        await generateMCQsFromAPI(requiredData);
+
+    } catch (error) {
+
+        console.error("❌ Error:", error);
+
+        const container = document.querySelector(".questions-container");
+
+        container.innerHTML = `
+        <div class="error-message">
+            <p>${error.message}</p>
+            <button onclick="goBack()">Go Back</button>
+        </div>`;
+
+    }
+});
+
+
+async function generateMCQsFromAPI(data) {
+
+    const container = document.querySelector(".questions-container");
+
+    container.innerHTML = `
+        <div class="loading-message">
+            <div class="loading-spinner"></div>
+            <p>Generating MCQs for ${data.subject} - ${data.topic}...</p>
+        </div>`;
+
+    try {
+
+        const response = await fetch("/api/generate-mcq", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                subject: data.subject,
+                topic: data.topic,
+                content: data.chapterText,
+                numQuestions: data.numQuestions,
+                state: data.state,
+                curriculum: data.curriculum,
+                grade: data.grade
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error(`Server error: ${response.status}`);
+        }
+
+        const responseData = await response.json();
+
+        if (!responseData.questions) {
+            throw new Error("No questions received from server");
+        }
+
+        console.log("📦 Raw questions from server:", responseData.questions.substring(0, 300));
+
+        const questions = parseQuestions(responseData.questions);
+
+        if (questions.length === 0) {
+            throw new Error("Failed to parse questions from server response");
+        }
+
+        container.innerHTML = "";
+
+        questions.forEach((q, index) => {
+            container.appendChild(displayQuestion(q, index));
+        });
+
+    } catch (error) {
+
+        console.error("❌ MCQ error:", error);
+
+        container.innerHTML = `
+        <div class="error-message">
+            <p>Failed to generate MCQs: ${error.message}</p>
+            <p style="font-size: 12px; color: #666; margin-top: 10px;">Please try again or contact support if the issue persists.</p>
+            <button onclick="window.location.reload()">Try Again</button>
+        </div>`;
+    }
+}
+
+
+function parseQuestions(text) {
+    console.log("📝 Raw questions text:", text.substring(0, 200));
+    
+    // Split by different question delimiters
+    const questionBlocks = text
+        .split(/\n\n+/) // Split by double newlines
+        .filter(block => block.trim().length > 20); // Filter out small blocks
+    
+    console.log("📊 Found", questionBlocks.length, "question blocks");
+    
+    const questions = [];
+    
+    for (let blockIdx = 0; blockIdx < questionBlocks.length; blockIdx++) {
+        const block = questionBlocks[blockIdx];
+        const lines = block.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+        
+        if (lines.length < 5) continue; // Need at least question + 4 options
+        
+        // First non-empty line is the question
+        let questionText = lines[0];
+        questionText = questionText.replace(/^(Q\d+[\.):\s]*)+/i, '').trim();
+        
+        // Extract options
+        const options = [];
+        let correctAnswerIdx = -1;
+        
+        for (let i = 1; i < lines.length; i++) {
+            const line = lines[i];
+            
+            // Match patterns like "A) text", "A. text", "A: text", "(A) text"
+            const match = line.match(/^[\(]?([A-D])[\)\.\:]\s*(.+?)(\s*✓)?$/i);
+            
+            if (match) {
+                const letter = match[1].toUpperCase();
+                const optionText = match[2].trim();
+                const isCorrect = match[3] !== undefined;
+                
+                options.push(optionText);
+                
+                if (isCorrect) {
+                    correctAnswerIdx = options.length - 1;
+                }
+            }
+        }
+        
+        // Validate we have exactly 4 options
+        if (options.length === 4) {
+            // If no explicit correct answer marked, pick first one
+            if (correctAnswerIdx === -1) {
+                correctAnswerIdx = 0;
+            }
+            
+            questions.push({
+                question: questionText,
+                options: options,
+                correctAnswer: String.fromCharCode(65 + correctAnswerIdx), // A, B, C, or D
+                correctAnswerIdx: correctAnswerIdx
+            });
+            
+            console.log(`✅ Parsed Q${questions.length}:`, questionText.substring(0, 50));
+        }
+    }
+    
+    console.log("✅ Successfully parsed", questions.length, "questions");
+    
+    if (questions.length === 0) {
+        throw new Error("Could not parse any valid questions from the response");
+    }
+    
+    return questions;
+}
+
+
+function displayQuestion(question, index) {
+
+    const questionElement = document.createElement('div');
+
+    questionElement.className = 'mcq-question';
+
+    questionElement.innerHTML = `
+        <div class="question-text"><strong>Q${index + 1}. ${question.question}</strong></div>
+
+        <div class="options-container">
+            ${question.options.map((option, i) => `
+                <div class="option-item">
+                    <label style="display: flex; align-items: center; cursor: pointer; padding: 10px; border-radius: 5px; margin: 5px 0; background: #f5f5f5;">
+                        <input type="radio" name="q${index}" value="${i}" style="margin-right: 10px;">
+                        <span><strong>${String.fromCharCode(65 + i)})</strong> ${option}</span>
+                    </label>
+                </div>
+            `).join('')}
+        </div>
+
+        <div class="answer-section" style="margin-top: 15px; padding: 10px; background: #fff3cd; border-radius: 5px; display: none;">
+            <strong style="color: #856404;">Correct Answer: ${question.correctAnswer}</strong>
+        </div>
+
+        <button class="show-answer-btn" style="margin-top: 10px; padding: 8px 15px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer;" onclick="
+            const answerSection = this.parentElement.querySelector('.answer-section');
+            if (answerSection.style.display === 'none') {
+                answerSection.style.display = 'block';
+                this.textContent = 'Hide Answer';
+            } else {
+                answerSection.style.display = 'none';
+                this.textContent = 'Show Answer';
+            }
+        ">Show Answer</button>`;
+
+    return questionElement;
+}
+
+
+function goBack() {
+    window.location.href = "topic-view.html";
+}
+
+</script>
+</body>
+</html>
